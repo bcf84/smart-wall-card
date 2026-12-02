@@ -129,6 +129,8 @@ airquality:                                      # optional, Luftreiniger/CO₂-
 
 ### Rollos und Fenster
 
+Lange auf eine Rollo-Zeile drücken öffnet den Rollo-Dialog von Home Assistant (ab 2026.12 mit Zeichnung des Rollos und Lieblingspositionen). Kurz tippen, ziehen und die Pfeile bleiben wie gewohnt.
+
 ```yaml
 covers_all: cover.alle_rollos       # optional: Knopf „Alle“
 covers:
