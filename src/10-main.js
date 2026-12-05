@@ -589,8 +589,12 @@ class SmartWallCard extends HTMLElement{
     const _hg=(c.music||[]).find(e=>typeof e!=='string'&&e.home_group&&(()=>{const s=this._st(this._mpick(e));return s&&s.state==='playing';})());
     const ms=_hg?[this._mpick(_hg)]:[...c.music.filter(e=>!(typeof e!=='string'&&e.home===false)).map(e=>this._mpick(e)),...c.tv].filter(i=>{const s=this._st(i);return s&&s.state==='playing';}).slice(0,2);
     const media=ms.length?`<div class="bmedia"><div class="label">Läuft gerade</div>${ms.map(i=>{const s=this._st(i),a=s.attributes;const pic=a.entity_picture?`<img src="${swEsc(a.entity_picture)}">`:`<div class="ph"><ha-icon icon="mdi:music"></ha-icon></div>`;return `<div class="mrow" data-a="svc" data-d="media_player" data-s="media_play_pause" data-e="${i}">${pic}<div class="txt"><div class="h">${swEsc(a.media_title||a.friendly_name)}</div><div class="i">${swEsc([a.media_artist||a.media_album_name||a.app_name,this._mname(i)].filter(Boolean).join(' · '))}</div></div></div>`;}).join('')}</div>`:'<div></div>';
-    const lids=this._lights().filter(i=>{const s=this._st(i);return s&&!Array.isArray(s.attributes.entity_id)&&s.state!=='unavailable';});
-    const on=lids.filter(i=>this._st(i).state==='on');const rooms=new Set(on.map(i=>this._roomOf(i)||this._area(i)||'?'));
+    let on,rooms;
+    if(c.lights&&c.lights.length){/* zählt die Lichter so, wie sie in der Karte stehen: eine Gruppe (z. B. Decke) = 1 Licht, die „Alle“-Gruppe eines Raums zählt nicht mit */
+      const t=[];this._grp(c.lights).forEach(g=>{const ids=(g.entities||[]).map(e=>this._eid(e));ids.forEach(id=>{const s=this._st(id);if(!s||s.state!=='on')return;const mem=Array.isArray(s.attributes.entity_id)?s.attributes.entity_id:[];if(mem.some(m=>m!==id&&ids.includes(m)))return;t.push({id,room:g.room||this._area(id)||'?'});});});
+      on=t.map(x=>x.id);rooms=new Set(t.map(x=>x.room));}
+    else{const lids=this._lights().filter(i=>{const s=this._st(i);return s&&!Array.isArray(s.attributes.entity_id)&&s.state!=='unavailable';});
+      on=lids.filter(i=>this._st(i).state==='on');rooms=new Set(on.map(i=>this._roomOf(i)||this._area(i)||'?'));}
     const bubble=on.length?`<div><div class="label">Lichter</div><div class="bubble" data-a="nav" data-p="light"><div class="num">${on.length}</div><div class="u">EINGESCHALTET</div><div class="s">${rooms.size} ${rooms.size===1?'RAUM':'RÄUME'}</div></div></div>`:'';
     const open=this._todo.filter(t=>t.status==='needs_action'),done=this._todo.filter(t=>t.status==='completed');
     const todo=`<div><div class="label">Einkaufsliste</div><div class="tbox"><div class="hd" data-a="nav" data-p="todo" style="cursor:pointer">Offen</div>${open.length?open.slice(0,3).map(t=>`<div class="it" data-a="todo" data-uid="${swEsc(t.uid)}" data-st="completed">${swEsc(t.summary)}</div>`).join(''):'<div class="it">Alles erledigt</div>'}<div class="hd" data-a="nav" data-p="todo" style="cursor:pointer">Erledigt · ${done.length}</div></div></div>`;
