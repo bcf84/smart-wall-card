@@ -1,6 +1,20 @@
 /* Smart Wall Card v2.79.0 – Dashboard im Stil "Smart Wall", Header-Hintergrund mit den Abhängigkeiten aus dem Dashboard "slick" */
 (function(){if(!document.getElementById('sw-font')){const l=document.createElement('link');l.id='sw-font';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300;0,400;0,600;1,300&display=swap';document.head.appendChild(l);}})();
 const SW_BG_IMGS={'h1':'/local/backgrounds/h1.jpg','h2':'/local/backgrounds/h2.avif','h3':'/local/backgrounds/h3.avif','h4':'/local/backgrounds/h4.jpeg','h5':'/local/backgrounds/h5.jpg','h6':'/local/backgrounds/h6.jpg','h7':'/local/backgrounds/h7.jpg','h8':'/local/backgrounds/h8.jpg','Frühling':'saison:fruehling','Sommer':'saison:sommer','Herbst':'saison:herbst','Winter':'saison:winter','Ostern':'saison:ostern','Halloween':'saison:halloween','Weihnachten':'saison:weihnachten','h9':'multi:/local/backgrounds/h9'};
+/* Automatik-Fotos: je Jahreszeit + Wetter + Nacht ein Pool, Wechsel stündlich. Dateien: <auto_bg_path>/<saison>/<wetter>-<n>.jpg (3:1-Panorama für den Hero-Streifen) */
+const SW_AUTO_POOL={winter:{sonnig:3,bewoelkt:3,schnee:3,nebel:3,nacht:3},fruehling:{sonnig:3,bewoelkt:3,regen:3,nebel:3},sommer:{sonnig:3,bewoelkt:3,regen:3},herbst:{sonnig:3,bewoelkt:3,regen:3,nebel:3},nacht:{nacht:3}};
+function swAutoNight(states,cfg){if(cfg.auto_photos===false)return false;const sun=states[cfg.sun_entity];return sun?parseFloat(sun.attributes.elevation)<-4:false;}
+function swAutoPick(states,cfg,jz,fest){if(cfg.auto_photos===false)return '';const pool=cfg.auto_pool||SW_AUTO_POOL;const base=cfg.auto_bg_path||'/local/backgrounds/auto';
+  const w=states[cfg.weather];const ws=w?w.state:'';
+  let wk=(ws==='fog')?'nebel':(/^snowy/.test(ws))?'schnee':(/rain|pouring|lightning|hail/.test(ws))?'regen':(/cloudy$|^cloudy|windy|exceptional/.test(ws)&&ws!=='partlycloudy')?'bewoelkt':'sonnig';
+  let kand=[];const add=(sz,k)=>{const n=pool[sz]&&pool[sz][k];for(let i=1;i<=(n||0);i++)kand.push(`${base}/${sz}/${k}-${i}.jpg`);};
+  if(swAutoNight(states,cfg)){add(jz==='winter'||wk==='schnee'?'winter':'nacht','nacht');if(!kand.length)add('nacht','nacht');}
+  else{if(wk==='schnee')add('winter','schnee');else add(jz,wk);
+    if(!kand.length&&wk==='nebel')add('fruehling','nebel');
+    if(!kand.length)add(jz,wk==='regen'||wk==='nebel'?'bewoelkt':'sonnig');}
+  if(!kand.length)return '';
+  if(fest)kand.push('');/* Festbild bleibt Teil der Rotation */
+  const h=Math.floor(Date.now()/36e5);return kand[h%kand.length];}
 /* Gleiche Logik wie button_card_template "hintergrund_ebene" im Dashboard "slick" */
 function swBg(states,cfg){const s=states[cfg.background_entity];const bilder=cfg.background_images||SW_BG_IMGS;const raum=cfg.room_image||'';
   const SI=n=>{const u=cfg.season_images&&cfg.season_images[n];return u?`url('${u}'), `:'';};const manuell=s&&bilder[s.state];const auto=s&&s.state==='Automatik';
@@ -16,12 +30,12 @@ function swBg(states,cfg){const s=states[cfg.background_entity];const bilder=cfg
   if(manuell&&manuell.indexOf('saison:')===0){const f=manuell.slice(7);bild=SI(f)+`url('/local/backgrounds/${f}.avif'), url('/local/${f}.avif')`;}
   else if(manuell&&manuell.indexOf('multi:')===0){const p=manuell.slice(6);bild=['avif','jpg','jpeg','png','webp'].map(x=>`url('${p}.${x}')`).join(', ');}
   else if(manuell)bild=`url('${manuell}')`;
-  else if(auto)bild=(fest?SI(fest)+`url('/local/backgrounds/${fest}.avif'), url('/local/${fest}.avif'), `:'')+SI(jz)+`url('/local/backgrounds/${jz}.avif'), url('/local/${jz}.avif'), url('${raum}')`;
+  else if(auto){const fb=(fest?SI(fest)+`url('/local/backgrounds/${fest}.avif'), url('/local/${fest}.avif'), `:'')+SI(jz)+`url('/local/backgrounds/${jz}.avif'), url('/local/${jz}.avif'), url('${raum}')`;const p=swAutoPick(states,cfg,jz,fest);bild=p?`url('${p}'), `+fb:fb;}
   else bild=`url('${raum}')`;
   let h=`<div class="bgl" style="background-image:${bild};background-size:cover;background-position:center;background-repeat:no-repeat"></div>`;
   if(!auto)return h;
   const sun=states[cfg.sun_entity];const el=sun?parseFloat(sun.attributes.elevation):20;const steigt=sun?sun.attributes.rising:true;
-  let tint='';if(el<-6)tint='rgba(8,18,48,0.50)';else if(el<6)tint=steigt?'rgba(255,150,170,0.16)':'rgba(255,130,50,0.20)';else if(el<15&&!steigt)tint='rgba(255,170,80,0.10)';
+  let tint='';if(el<-6)tint=swAutoNight(states,cfg)?'rgba(8,18,48,0.22)':'rgba(8,18,48,0.50)';else if(el<6)tint=steigt?'rgba(255,150,170,0.16)':'rgba(255,130,50,0.20)';else if(el<15&&!steigt)tint='rgba(255,170,80,0.10)';
   if(tint)h+=`<div class="bgl" style="background:${tint}"></div>`;
   const w=states[cfg.weather];const ws=w?w.state:'';
   const rain=(sp,al)=>`<div class="bgl" style="opacity:${al};background-image:repeating-linear-gradient(105deg,transparent 0 18px,rgba(200,220,255,0.55) 18px 19px,transparent 19px 46px),repeating-linear-gradient(100deg,transparent 0 30px,rgba(200,220,255,0.35) 30px 31px,transparent 31px 70px);background-size:120px 160px,90px 120px;animation:regen ${sp}s linear infinite"></div>`;
