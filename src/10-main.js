@@ -76,7 +76,7 @@ const SW_CSS=`
 .nav button.warn::after{content:'';position:absolute;top:8px;right:12px;width:7px;height:7px;border-radius:50%;background:#FF9800;box-shadow:0 0 6px #FF9800}
 .navsep{width:28px;height:1px;flex:none;background:rgba(255,255,255,.3);margin:auto 0 6px}
 .nav button.mode:last-child{margin-bottom:14px}
-.nav button.mode{position:relative;overflow:hidden;-webkit-touch-callout:none;user-select:none;touch-action:manipulation}
+.nav button.mode{position:relative;overflow:hidden;-webkit-touch-callout:none;user-select:none;touch-action:none}
 .nav button.mode.active{color:#ffd54f;background:rgba(255,213,79,.12);border-left-color:#ffd54f}
 .nav button.mode .hl{position:absolute;left:0;bottom:0;height:3px;width:0;background:#fff}
 .nav button.mode.holding .hl{width:100%;transition:width .8s linear}
@@ -532,7 +532,7 @@ class SmartWallCard extends HTMLElement{
   _onClick(ev){if(this._suppressClick){this._suppressClick=false;return;}const p0=ev.composedPath()[0];if(p0&&p0.id==='swpop'){this._closeCt();return;}const el=ev.composedPath().find(n=>n.dataset&&n.dataset.a);if(!el)return;const d=el.dataset,h=this._hass;
     switch(d.a){
       case 'hanav':history.pushState(null,'',d.u);window.dispatchEvent(new CustomEvent('location-changed',{detail:{replace:false}}));break;
-      case 'holdhint':el.classList.remove('hint');void el.offsetWidth;el.classList.add('hint');break;
+      case 'holdhint':{el.classList.remove('hint');void el.offsetWidth;el.classList.add('hint');const sc=this._st(d.hold);const nm=(el.getAttribute('title')||'').split(' – ')[0]||(sc&&sc.attributes.friendly_name)||d.hold;if(h&&confirm(nm+' jetzt starten?'))h.callService('script','turn_on',{entity_id:d.hold});break;}
       case 'nav':this._page=d.p;this._q='';this._render(true);const ct=this.shadowRoot.getElementById('swcontent');if(ct)ct.scrollTop=0;break;
       case 'toggle':h.callService('homeassistant','toggle',{entity_id:d.e});break;
       case 'svc':if(d.c&&!confirm(d.c))break;h.callService(d.d,d.s,Object.assign(d.e?{entity_id:d.e}:{},d.x?JSON.parse(d.x):{}));break;
